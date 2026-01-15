@@ -1,0 +1,92 @@
+services:
+  node1:
+    build: ..
+    container_name: mini-dynamo-node1
+    environment:
+      NODE_ID: node1
+      SELF_PEER: node1:8080
+      PEERS: node1:8080,node2:8080,node3:8080
+      RF: 3
+      R: 2
+      W: 2
+      VNODE_COUNT: 128
+      TIMEOUT_MS: 250
+      WAL_FSYNC_MODE: periodic
+      HANDOFF_RETRY_MS: 1000
+      ANTI_ENTROPY_INTERVAL: 30000
+      DATA_DIR: /data
+    volumes:
+      - node1-data:/data
+    ports:
+      - "8081:8080"
+  node2:
+    build: ..
+    container_name: mini-dynamo-node2
+    environment:
+      NODE_ID: node2
+      SELF_PEER: node2:8080
+      PEERS: node1:8080,node2:8080,node3:8080
+      RF: 3
+      R: 2
+      W: 2
+      VNODE_COUNT: 128
+      TIMEOUT_MS: 250
+      WAL_FSYNC_MODE: periodic
+      HANDOFF_RETRY_MS: 1000
+      ANTI_ENTROPY_INTERVAL: 30000
+      DATA_DIR: /data
+    volumes:
+      - node2-data:/data
+    ports:
+      - "8082:8080"
+  node3:
+    build: ..
+    container_name: mini-dynamo-node3
+    environment:
+      NODE_ID: node3
+      SELF_PEER: node3:8080
+      PEERS: node1:8080,node2:8080,node3:8080
+      RF: 3
+      R: 2
+      W: 2
+      VNODE_COUNT: 128
+      TIMEOUT_MS: 250
+      WAL_FSYNC_MODE: periodic
+      HANDOFF_RETRY_MS: 1000
+      ANTI_ENTROPY_INTERVAL: 30000
+      DATA_DIR: /data
+    volumes:
+      - node3-data:/data
+    ports:
+      - "8083:8080"
+
+  prometheus:
+    image: prom/prometheus:v2.53.2
+    container_name: mini-dynamo-prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - node1
+      - node2
+      - node3
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: mini-dynamo-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:
