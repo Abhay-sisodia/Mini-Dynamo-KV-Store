@@ -1,6 +1,42 @@
 # Mini Dynamo KV Store
 
-A Dynamo-inspired distributed key-value store built in Go. The goal is to demonstrate core distributed systems concepts (consistent hashing, replication, quorums, durability, and recovery) with clear, testable code.
+**A Dynamo-style distributed key-value store in Go, built to answer one question: what does it take for a database to behave well when nodes fail?**
+
+> 🎥 **Demo:** _add a short clip: kill a node mid-write, show the quorum write succeed, hinted handoff deliver, and the Grafana panels recover_
+
+## What it demonstrates
+
+| Problem | How it's solved here |
+|---|---|
+| Scale out with minimal reshuffling | Consistent hashing with virtual nodes |
+| Availability under partial failure | Leaderless replication, tunable quorums (N, R, W) |
+| Durability across crashes | Write-ahead log + replay on startup, BadgerDB storage |
+| Replicas that were down | Hinted handoff with a retry worker |
+| Replicas that drifted | Read repair + periodic anti-entropy |
+| Knowing it actually works | Prometheus metrics + Grafana dashboards for latency, errors, quorum outcomes |
+
+## Try the failure scenario
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d --build   # 3 nodes + Prometheus + Grafana
+curl -X PUT localhost:8081/v1/kv/user42 -H 'Content-Type: application/json' -d '{"value":"hello"}'
+docker stop mini-dynamo-node2                              # take a replica down
+curl -X PUT localhost:8081/v1/kv/user42 -H 'Content-Type: application/json' \
+     -H 'X-Consistency-W: 2' -d '{"value":"still writes"}' # quorum still met with 2 of 3
+docker start mini-dynamo-node2                             # hinted handoff catches it up
+curl localhost:8082/v1/kv/user42
+```
+Full API, error model and per-request quorum headers: [docs/api.md](docs/api.md). Grafana: http://localhost:3000
+
+## Trade-offs and what's next
+
+- **Last-write-wins versioning** is simple but loses concurrent writes under clock skew. Next: hybrid logical clocks or vector clocks.
+- **Static peer list.** Next: gossip-based membership and failure detection.
+- **Full-scan anti-entropy.** Next: Merkle-tree sync for large datasets.
+- Then: a chaos test suite with defined SLOs, mTLS, and a Kubernetes deployment.
+
+---
+
 
 
 
