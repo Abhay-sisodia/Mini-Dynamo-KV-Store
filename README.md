@@ -2,8 +2,6 @@
 
 **A Dynamo-style distributed key-value store in Go, built to answer one question: what does it take for a database to behave well when nodes fail?**
 
-> 🎥 **Demo:** _add a short clip: kill a node mid-write, show the quorum write succeed, hinted handoff deliver, and the Grafana panels recover_
-
 ## What it demonstrates
 
 | Problem | How it's solved here |
@@ -36,10 +34,6 @@ Full API, error model and per-request quorum headers: [docs/api.md](docs/api.md)
 - Then: a chaos test suite with defined SLOs, mTLS, and a Kubernetes deployment.
 
 ---
-
-
-
-
 
 ## Architecture overview (Mermaid)
 
@@ -89,8 +83,6 @@ Working, local single-node behavior with:
 - `internal/version`: LWW version comparison
 - `pkg/api`: API request/response types shared across packages
 - `docs/`: additional specs and future docs
-
-
 
 ## Request flow (PUT) (ASCII)
 
